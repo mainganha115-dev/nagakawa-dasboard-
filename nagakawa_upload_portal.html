@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Nagakawa — Cổng Upload Báo cáo Ngày</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --red:#C8102E;--red-l:#fdf0f2;
+  --navy:#0D1B35;--navy2:#162040;
+  --gold:#D4A843;
+  --green:#1B7A3E;--green-l:#e8f5ee;
+  --amber:#b45309;--amber-l:#fef3c7;
+  --blue:#1d4ed8;--blue-l:#eff6ff;
+  --gray:#6B7280;--gray-l:#F3F4F6;
+  --border:#E5E7EB;--text:#111827;--text2:#4B5563;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#EEF0F5;color:var(--text);font-size:13px;min-height:100vh;}
+
+/* LOGIN */
+#loginWrap{position:fixed;inset:0;background:linear-gradient(135deg,var(--navy) 0%,#1a0520 100%);display:flex;align-items:center;justify-content:center;z-index:999;}
+.lbox{background:#fff;border-radius:14px;padding:36px 40px;width:360px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);}
+.llogo{width:52px;height:52px;background:var(--red);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;margin:0 auto 14px;}
+.ltitle{font-size:17px;font-weight:700;color:var(--navy);margin-bottom:4px;}
+.lsub{font-size:12px;color:var(--gray);margin-bottom:22px;}
+.lfield{margin-bottom:11px;text-align:left;}
+.lfield label{font-size:11px;font-weight:600;color:var(--text2);display:block;margin-bottom:4px;}
+.lfield select,.lfield input{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;}
+.lfield select:focus,.lfield input:focus{border-color:var(--red);}
+.lbtn{width:100%;padding:11px;background:var(--red);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;margin-top:6px;}
+.lbtn:hover{background:#a50d25;}
+.lerr{color:var(--red);font-size:12px;margin-top:8px;display:none;}
+
+/* TOPBAR */
+.topbar{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 65%,#1a0a10 100%);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:54px;position:sticky;top:0;z-index:100;box-shadow:0 2px 10px rgba(0,0,0,.3);}
+.logorow{display:flex;align-items:center;gap:10px;}
+.logobox{width:34px;height:34px;background:var(--red);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;}
+.brand{color:#fff;font-size:14px;font-weight:700;letter-spacing:.6px;}
+.brandsub{color:rgba(255,255,255,.4);font-size:9px;text-transform:uppercase;letter-spacing:.6px;}
+.topright{display:flex;align-items:center;gap:12px;}
+.uchip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.85);font-size:11px;padding:4px 10px;border-radius:20px;}
+.clock{color:var(--gold);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;}
+.logoutbtn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.65);font-size:11px;padding:5px 10px;border-radius:6px;cursor:pointer;}
+
+/* MAIN */
+.main{max-width:900px;margin:0 auto;padding:20px 20px 40px;}
+
+/* DEADLINE BANNER */
+.deadline{background:linear-gradient(135deg,#7c1111,#b91c1c);color:#fff;border-radius:10px;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:8px;}
+.dl-left{display:flex;align-items:center;gap:10px;}
+.dl-icon{font-size:22px;}
+.dl-title{font-size:14px;font-weight:700;}
+.dl-sub{font-size:11px;color:rgba(255,255,255,.75);margin-top:2px;}
+.dl-time{font-size:22px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums;color:var(--gold);}
+
+/* DATE SELECTOR */
+.date-bar{background:#fff;border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+.date-bar label{font-size:12px;font-weight:600;color:var(--text2);}
+.date-bar input[type=date]{padding:6px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;outline:none;font-family:inherit;}
+.date-bar input[type=date]:focus{border-color:var(--red);}
+.date-note{font-size:11px;color:var(--gray);margin-left:auto;}
+
+/* SECTION */
+.sec-title{font-size:11px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.7px;margin:14px 0 8px;display:flex;align-items:center;gap:6px;}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* TEMPLATE DOWNLOAD */
+.template-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+.tpl-btn{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:7px 13px;font-size:12px;font-weight:500;color:var(--text2);cursor:pointer;text-decoration:none;transition:all .15s;}
+.tpl-btn:hover{border-color:var(--green);color:var(--green);background:var(--green-l);}
+.tpl-btn .ico{font-size:15px;}
+
+/* UPLOAD GRID */
+.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.ucard{background:#fff;border-radius:10px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.06);border:1.5px solid var(--border);transition:all .15s;position:relative;}
+.ucard.uploaded{border-color:var(--green);background:#f9fefb;}
+.ucard.uploading{border-color:var(--blue);background:var(--blue-l);}
+.ucard.error{border-color:var(--red);background:var(--red-l);}
+.uc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.uc-badge{display:flex;align-items:center;gap:8px;}
+.uc-code{background:var(--navy);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:5px;letter-spacing:.5px;}
+.uc-name{font-size:12px;font-weight:600;color:var(--text);}
+.uc-status{font-size:11px;padding:3px 8px;border-radius:10px;font-weight:600;}
+.st-waiting{background:var(--gray-l);color:var(--gray);}
+.st-ok{background:var(--green-l);color:var(--green);}
+.st-error{background:var(--red-l);color:#991b1b;}
+.st-loading{background:var(--blue-l);color:var(--blue);}
+
+/* DROP ZONE */
+.dropzone{border:2px dashed var(--border);border-radius:8px;padding:18px;text-align:center;cursor:pointer;transition:all .15s;position:relative;}
+.dropzone:hover,.dropzone.dragover{border-color:var(--red);background:var(--red-l);}
+.ucard.uploaded .dropzone{border-color:var(--green);background:var(--green-l);}
+.dz-icon{font-size:24px;margin-bottom:6px;}
+.dz-main{font-size:12px;font-weight:500;color:var(--text2);}
+.dz-sub{font-size:10.5px;color:var(--gray);margin-top:3px;}
+.dz-input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+
+/* FILE INFO */
+.file-info{margin-top:10px;padding:8px 10px;background:var(--green-l);border-radius:7px;font-size:11px;color:var(--green);display:none;}
+.file-info.show{display:flex;align-items:center;gap:6px;justify-content:space-between;}
+.fi-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
+.fi-size{color:var(--gray);flex-shrink:0;}
+.fi-remove{cursor:pointer;color:var(--red);font-size:14px;flex-shrink:0;}
+
+/* PREVIEW TABLE */
+.preview-wrap{margin-top:10px;display:none;max-height:120px;overflow-y:auto;}
+.preview-wrap.show{display:block;}
+.prev-tbl{width:100%;border-collapse:collapse;font-size:10.5px;}
+.prev-tbl th{background:var(--gray-l);color:var(--gray);font-weight:600;padding:4px 6px;text-align:left;position:sticky;top:0;}
+.prev-tbl td{padding:4px 6px;border-bottom:1px solid #F9FAFB;color:var(--text);}
+
+/* VALIDATION */
+.val-list{margin-top:8px;display:none;}
+.val-list.show{display:flex;flex-direction:column;gap:3px;}
+.val-item{font-size:10.5px;display:flex;align-items:flex-start;gap:5px;padding:3px 0;}
+.val-item.ok{color:var(--green);}
+.val-item.err{color:var(--red);}
+.val-item.warn{color:var(--amber);}
+
+/* SUBMIT SECTION */
+.submit-section{background:#fff;border-radius:10px;padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-top:16px;}
+.submit-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.submit-title{font-size:13px;font-weight:600;color:var(--text);}
+.progress-summary{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;}
+.ps-item{font-size:11px;display:flex;align-items:center;gap:5px;}
+.ps-dot{width:8px;height:8px;border-radius:50%;}
+.ps-green{background:var(--green);}
+.ps-gray{background:#d1d5db;}
+.ps-red{background:var(--red);}
+.prog-track{height:6px;background:var(--gray-l);border-radius:3px;overflow:hidden;margin-bottom:14px;}
+.prog-fill{height:100%;background:var(--green);border-radius:3px;transition:width .4s ease;}
+.submit-note{font-size:11.5px;color:var(--text2);margin-bottom:14px;line-height:1.6;}
+.btn-submit{background:var(--red);color:#fff;border:none;border-radius:8px;padding:12px 28px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;}
+.btn-submit:hover{background:#a50d25;}
+.btn-submit:disabled{background:#ccc;cursor:not-allowed;}
+.btn-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+
+/* HISTORY */
+.history-list{display:flex;flex-direction:column;gap:6px;}
+.hitem{background:#fff;border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 2px rgba(0,0,0,.04);}
+.hbadge{background:var(--navy);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;}
+.hname{flex:1;font-size:12px;font-weight:500;}
+.hdate{font-size:11px;color:var(--gray);}
+.hfile{font-size:11px;color:var(--blue);}
+.hstatus{font-size:10.5px;padding:2px 7px;border-radius:10px;font-weight:600;background:var(--green-l);color:var(--green);}
+
+/* SUCCESS TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--green);color:#fff;border-radius:10px;padding:14px 20px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.2);transform:translateY(100px);opacity:0;transition:all .3s;z-index:500;display:flex;align-items:center;gap:8px;}
+.toast.show{transform:translateY(0);opacity:1;}
+
+/* REQUIRED col marker */
+.req{color:var(--red);font-weight:700;}
+
+/* LOADING OVERLAY */
+.loading{display:none;position:fixed;inset:0;background:rgba(13,27,53,.8);z-index:998;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
+.loading.show{display:flex;}
+.spinner{width:36px;height:36px;border:3px solid rgba(255,255,255,.2);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ltext{color:#fff;font-size:13px;}
+
+@media(max-width:640px){.upload-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div class="loading" id="lo"><div class="spinner"></div><div class="ltext" id="ltxt">Đang xử lý...</div></div>
+<div class="toast" id="toast">✅ Nộp báo cáo thành công!</div>
+
+<!-- LOGIN -->
+<div id="loginWrap">
+  <div class="lbox">
+    <div class="llogo">NGC</div>
+    <div class="ltitle">Cổng Upload Báo cáo</div>
+    <div class="lsub">Nagakawa Group — Nhập dữ liệu hàng ngày</div>
+    <div class="lfield">
+      <label>Đơn vị / Vai trò</label>
+      <select id="lRole">
+        <option value="">-- Chọn đơn vị --</option>
+        <optgroup label="Kinh doanh điều hòa">
+          <option value="NAA">NAA — Điều hòa Miền Bắc</option>
+          <option value="NAH">NAH — Điều hòa Miền Nam</option>
+          <option value="NAD">NAD — Điều hòa Miền Trung</option>
+        </optgroup>
+        <optgroup label="Kênh phân phối">
+          <option value="NAM">NAM — Kênh Siêu thị</option>
+          <option value="NAO">NAO — Thương mại điện tử</option>
+          <option value="DMX">ĐMX — Điện máy Xanh</option>
+        </optgroup>
+        <optgroup label="Gia dụng & Bếp">
+          <option value="NAE">NAE — Gia dụng & Bếp cao cấp</option>
+        </optgroup>
+        <optgroup label="Nhà máy & Tài chính">
+          <option value="VPHY">VPHY — Nhà máy Hưng Yên</option>
+          <option value="BO">BO — Back Office / Tài chính TĐ</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="lfield">
+      <label>Mật khẩu</label>
+      <input type="password" id="lPwd" placeholder="Nhập mật khẩu" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <button class="lbtn" onclick="doLogin()">Đăng nhập</button>
+    <div class="lerr" id="lerr"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logorow">
+    <div class="logobox">NGC</div>
+    <div><div class="brand">NAGAKAWA GROUP</div><div class="brandsub">Cổng Upload Báo cáo Ngày</div></div>
+  </div>
+  <div class="topright">
+    <span class="uchip">👤 <span id="uLabel">—</span></span>
+    <span class="clock" id="clk">--:--:--</span>
+    <button class="logoutbtn" onclick="doLogout()">⏻ Thoát</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- DEADLINE BANNER -->
+  <div class="deadline">
+    <div class="dl-left">
+      <span class="dl-icon">⏰</span>
+      <div>
+        <div class="dl-title">Hạn nộp báo cáo ngày: <strong>08:00 sáng hôm sau</strong></div>
+        <div class="dl-sub">Dữ liệu phải được nộp trước 08:00 để TGĐ xem tổng kết cuối ngày</div>
+      </div>
+    </div>
+    <div class="dl-time" id="countdownEl">--:--:--</div>
+  </div>
+
+  <!-- DATE SELECTOR -->
+  <div class="date-bar">
+    <label>📅 Báo cáo ngày:</label>
+    <input type="date" id="reportDate"/>
+    <span class="date-note" id="dateNote">Chọn ngày để upload dữ liệu</span>
+  </div>
+
+  <!-- TEMPLATE DOWNLOAD -->
+  <div class="sec-title">📄 Tải file mẫu Excel (Template)</div>
+  <div class="template-row" id="templateRow">
+    <!-- rendered by JS based on role -->
+  </div>
+
+  <!-- UPLOAD ZONE -->
+  <div class="sec-title">📂 Upload file báo cáo</div>
+  <div class="upload-grid" id="uploadGrid">
+    <!-- rendered by JS -->
+  </div>
+
+  <!-- SUBMIT -->
+  <div class="submit-section">
+    <div class="submit-head">
+      <div class="submit-title">📤 Xác nhận & Nộp báo cáo</div>
+      <span style="font-size:11px;color:var(--gray)" id="submitDate">—</span>
+    </div>
+    <div class="progress-summary">
+      <div class="ps-item"><div class="ps-dot ps-green"></div><span id="cntOk">0 file đã upload</span></div>
+      <div class="ps-item"><div class="ps-dot ps-gray"></div><span id="cntWait">0 file chưa upload</span></div>
+      <div class="ps-item"><div class="ps-dot ps-red"></div><span id="cntErr">0 lỗi</span></div>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <div class="submit-note" id="submitNote">Vui lòng upload đầy đủ các file theo yêu cầu trước khi nộp.</div>
+    <div class="btn-row">
+      <button class="btn-submit" id="btnSubmit" onclick="doSubmit()" disabled>
+        📤 Nộp báo cáo ngày <span id="btnDate">—</span>
+      </button>
+      <span style="font-size:11px;color:var(--gray)" id="submitHelp"></span>
+    </div>
+  </div>
+
+  <!-- LỊCH SỬ -->
+  <div class="sec-title" style="margin-top:20px">🕐 Lịch sử nộp báo cáo (7 ngày gần nhất)</div>
+  <div class="history-list" id="historyList"></div>
+
+</div>
+</div><!-- /app -->
+
+<script>
+// ============================================================
+// CONFIG
+// ============================================================
+const PWD = '1';
+
+// Mỗi role cần upload những sheet nào
+const ROLE_CFG = {
+  NAA:  { label:'NAA — Điều hòa MB',   sheets:[{id:'dt',  name:'Doanh thu ngày', req:true, cols:['Ngay','Ma_KH','Ten_KH','SL_DH','Doanh_Thu','Chiet_Khau','Thanh_Tien','No_PT','Ghi_chu']},{id:'kho', name:'Xuất kho ngày', req:true, cols:['Ngay','Ma_SP','Ten_SP','DVT','SL_Xuat','Don_Gia','Thanh_Tien','Kho']}]},
+  NAH:  { label:'NAH — Điều hòa MN',   sheets:[{id:'dt',  name:'Doanh thu ngày', req:true, cols:['Ngay','Ma_KH','Ten_KH','SL_DH','Doanh_Thu','Chiet_Khau','Thanh_Tien','No_PT','Ghi_chu']},{id:'kho', name:'Xuất kho ngày', req:true, cols:['Ngay','Ma_SP','Ten_SP','DVT','SL_Xuat','Don_Gia','Thanh_Tien','Kho']}]},
+  NAD:  { label:'NAD — Điều hòa MT',   sheets:[{id:'dt',  name:'Doanh thu ngày', req:true, cols:['Ngay','Ma_KH','Ten_KH','SL_DH','Doanh_Thu','Chiet_Khau','Thanh_Tien','No_PT','Ghi_chu']},{id:'kho', name:'Xuất kho ngày', req:true, cols:['Ngay','Ma_SP','Ten_SP','DVT','SL_Xuat','Don_Gia','Thanh_Tien','Kho']}]},
+  NAM:  { label:'NAM — Siêu thị',      sheets:[{id:'dt',  name:'Doanh thu ngày', req:true, cols:['Ngay','Kenh','Ma_KH','Ten_KH','SL_DH','Doanh_Thu','Chiet_Khau','Thanh_Tien','No_PT']},{id:'pos', name:'Báo cáo POS', req:false, cols:['Ngay','Ma_CuaHang','Ten_CuaHang','SL_Hoa_Don','Doanh_Thu_POS']}]},
+  NAO:  { label:'NAO — TMĐT',          sheets:[{id:'dt',  name:'Doanh thu ngày', req:true, cols:['Ngay','San_Thuong','Ma_SP','SL_Don','Doanh_Thu','Phi_San_Thuong','Thanh_Tien']},{id:'return', name:'Đơn hoàn trả', req:false, cols:['Ngay','Ma_Don','Ly_Do','Gia_Tri']}]},
+  DMX:  { label:'ĐMX — Điện máy Xanh', sheets:[{id:'dt',  name:'Doanh thu ngày', req:true, cols:['Ngay','Ma_CuaHang','SL_DH','Doanh_Thu','Chiet_Khau','Thanh_Tien','No_PT']},{id:'kho', name:'Xuất kho ngày', req:false, cols:['Ngay','Ma_SP','SL_Xuat','Don_Gia']}]},
+  NAE:  { label:'NAE — Gia dụng & Bếp',sheets:[{id:'dt_gd', name:'DT Gia dụng', req:true, cols:['Ngay','Nganh','Ma_KH','Ten_KH','SL_DH','Doanh_Thu','Chiet_Khau','Thanh_Tien','No_PT']},{id:'dt_bep', name:'DT Bếp cao cấp', req:true, cols:['Ngay','Nganh','Ma_KH','Ten_KH','SL_DH','Doanh_Thu','Chiet_Khau','Thanh_Tien','No_PT']}]},
+  VPHY: { label:'VPHY — Nhà máy HY',   sheets:[{id:'nhap', name:'Nhập kho ngày', req:true, cols:['Ngay','Ma_SP','Ten_SP','DVT','SL_Nhap','Don_Gia','Thanh_Tien','NCC','So_PO']},{id:'xuat', name:'Xuất kho ngày', req:true, cols:['Ngay','Ma_SP','Ten_SP','DVT','SL_Xuat','Don_Gia','Thanh_Tien','Don_Vi_Nhan']}]},
+  BO:   { label:'BO — Back Office',     sheets:[{id:'cf',   name:'Thu chi ngày', req:true, cols:['Ngay','Loai','Khoan_Muc','So_Tien','TK_No','TK_Co','Ghi_chu']},{id:'debt', name:'Công nợ cập nhật', req:true, cols:['Ma_KH','Ten_KH','No_Dau_Ky','Phat_Sinh_No','Phat_Sinh_Co','No_Cuoi_Ky','Qua_Han_30','Qua_Han_60','Qua_Han_90']},{id:'bank', name:'Số dư ngân hàng', req:true, cols:['Ngay','Ten_NH','So_TK','So_Du_Dau','Phat_Sinh','So_Du_Cuoi']}]},
+};
+
+// Lịch sử nộp (localStorage key)
+const HIST_KEY = 'ngk_upload_history';
+
+let currentUser = null;
+let uploadedFiles = {}; // {sheetId: {file, data, rows, valid}}
+let reportDate = '';
+
+// ============================================================
+// LOGIN
+// ============================================================
+function doLogin(){
+  const role = document.getElementById('lRole').value;
+  const pwd  = document.getElementById('lPwd').value;
+  if(!role){showErr('Vui lòng chọn đơn vị.');return;}
+  if(pwd!==PWD){showErr('Mật khẩu không đúng.');return;}
+  currentUser = {role, ...ROLE_CFG[role]};
+  document.getElementById('loginWrap').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('uLabel').textContent = currentUser.label;
+  initPage();
+}
+function showErr(m){const e=document.getElementById('lerr');e.textContent='❌ '+m;e.style.display='block';setTimeout(()=>e.style.display='none',3000);}
+function doLogout(){currentUser=null;uploadedFiles={};document.getElementById('app').style.display='none';document.getElementById('loginWrap').style.display='flex';document.getElementById('lRole').value='';document.getElementById('lPwd').value='';}
+
+// ============================================================
+// INIT PAGE
+// ============================================================
+function initPage(){
+  // Set default date = yesterday (cuối ngày hôm qua)
+  const d=new Date(); d.setDate(d.getDate()-1);
+  reportDate = d.toISOString().split('T')[0];
+  const di=document.getElementById('reportDate');
+  di.value=reportDate;
+  di.addEventListener('change',()=>{reportDate=di.value;updateDateUI();updateProgress();});
+  updateDateUI();
+  renderTemplates();
+  renderUploadGrid();
+  renderHistory();
+  updateProgress();
+  startCountdown();
+}
+
+function updateDateUI(){
+  const d=new Date(reportDate+'T00:00:00');
+  const fmt=d.toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+  document.getElementById('dateNote').textContent='Báo cáo số liệu: '+fmt;
+  document.getElementById('submitDate').textContent=fmt;
+  document.getElementById('btnDate').textContent=d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'});
+}
+
+// ============================================================
+// TEMPLATES
+// ============================================================
+function renderTemplates(){
+  const row=document.getElementById('templateRow');
+  row.innerHTML='';
+  currentUser.sheets.forEach(sh=>{
+    const btn=document.createElement('a');
+    btn.className='tpl-btn';
+    btn.href='#';
+    btn.innerHTML=`<span class="ico">📥</span> Template: ${sh.name}${sh.req?'<span class="req"> *</span>':''}`;
+    btn.onclick=(e)=>{e.preventDefault();downloadTemplate(sh);};
+    row.appendChild(btn);
+  });
+  const note=document.createElement('span');
+  note.style='font-size:10.5px;color:var(--gray);margin-top:4px;display:block';
+  note.textContent='* Bắt buộc. Tải file mẫu, điền dữ liệu rồi upload lại bên dưới.';
+  row.appendChild(note);
+}
+
+function downloadTemplate(sh){
+  const wb=XLSX.utils.book_new();
+  // Header row
+  const header=[sh.cols];
+  // 3 sample rows
+  const sample=sh.cols.map(c=>{
+    if(c==='Ngay')return new Date(reportDate+'T00:00:00').toLocaleDateString('vi-VN');
+    if(c.includes('SL')||c.includes('Don')||c.includes('Gia')||c.includes('Tien')||c.includes('No')||c.includes('Du'))return 0;
+    return '';
+  });
+  const ws=XLSX.utils.aoa_to_sheet([sh.cols,sample,sample.map(()=>'')]);
+  // Style header
+  const range=XLSX.utils.decode_range(ws['!ref']);
+  for(let C=range.s.c;C<=range.e.c;C++){
+    const addr=XLSX.utils.encode_cell({r:0,c:C});
+    if(!ws[addr])continue;
+    ws[addr].s={font:{bold:true},fill:{fgColor:{rgb:'C8102E'}},font:{color:{rgb:'FFFFFF'},bold:true}};
+  }
+  XLSX.utils.book_append_sheet(wb,ws,sh.name);
+  XLSX.writeFile(wb,`Template_${currentUser.role}_${sh.id}_${reportDate}.xlsx`);
+}
+
+// ============================================================
+// UPLOAD GRID
+// ============================================================
+function renderUploadGrid(){
+  const grid=document.getElementById('uploadGrid');
+  grid.innerHTML='';
+  currentUser.sheets.forEach(sh=>{
+    const card=document.createElement('div');
+    card.className='ucard';
+    card.id='card-'+sh.id;
+    card.innerHTML=`
+      <div class="uc-head">
+        <div class="uc-badge">
+          <span class="uc-code">${currentUser.role}</span>
+          <span class="uc-name">${sh.name}${sh.req?' <span class="req">*</span>':''}</span>
+        </div>
+        <span class="uc-status st-waiting" id="st-${sh.id}">Chưa upload</span>
+      </div>
+      <div class="dropzone" id="dz-${sh.id}"
+           ondragover="dzDragOver(event,'${sh.id}')"
+           ondragleave="dzDragLeave('${sh.id}')"
+           ondrop="dzDrop(event,'${sh.id}')">
+        <div class="dz-icon" id="dzi-${sh.id}">📄</div>
+        <div class="dz-main">Kéo thả file Excel vào đây</div>
+        <div class="dz-sub">hoặc click để chọn file — .xlsx .xls .csv</div>
+        <input class="dz-input" type="file" accept=".xlsx,.xls,.csv" onchange="handleUpload(event,'${sh.id}')"/>
+      </div>
+      <div class="file-info" id="fi-${sh.id}">
+        <span>📎</span>
+        <span class="fi-name" id="fn-${sh.id}">—</span>
+        <span class="fi-size" id="fs-${sh.id}">—</span>
+        <span class="fi-remove" onclick="removeFile('${sh.id}')" title="Xóa file">✕</span>
+      </div>
+      <div class="val-list" id="vl-${sh.id}"></div>
+      <div class="preview-wrap" id="pw-${sh.id}"></div>`;
+    grid.appendChild(card);
+  });
+}
+
+// ============================================================
+// DRAG & DROP
+// ============================================================
+function dzDragOver(e,id){e.preventDefault();document.getElementById('dz-'+id).classList.add('dragover');}
+function dzDragLeave(id){document.getElementById('dz-'+id).classList.remove('dragover');}
+function dzDrop(e,id){e.preventDefault();dzDragLeave(id);const f=e.dataTransfer.files[0];if(f)processFile(f,id);}
+
+// ============================================================
+// FILE HANDLING
+// ============================================================
+function handleUpload(e,id){const f=e.target.files[0];if(f)processFile(f,id);}
+
+function processFile(file,id){
+  const sh=currentUser.sheets.find(s=>s.id===id);
+  setStatus(id,'loading','⏳ Đang đọc...');
+
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const wb=XLSX.read(ev.target.result,{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+      const headers=rows.length>0?Object.keys(rows[0]):[];
+
+      // Validate
+      const checks=validateSheet(sh,headers,rows,reportDate);
+      const hasErr=checks.some(c=>c.type==='err');
+
+      uploadedFiles[id]={file,rows,headers,valid:!hasErr,checks};
+
+      // UI update
+      document.getElementById('fi-'+id).className='file-info show';
+      document.getElementById('fn-'+id).textContent=file.name;
+      document.getElementById('fs-'+id).textContent=fmtSize(file.size);
+      document.getElementById('dzi-'+id).textContent=hasErr?'⚠️':'✅';
+      document.getElementById('card-'+id).className='ucard '+(hasErr?'error':'uploaded');
+      setStatus(id,hasErr?'error':'ok',hasErr?'Có lỗi':'✓ Hợp lệ');
+      renderValidation(id,checks);
+      renderPreview(id,rows,headers);
+      updateProgress();
+    }catch(er){
+      setStatus(id,'error','❌ Lỗi đọc file');
+      const vl=document.getElementById('vl-'+id);
+      vl.className='val-list show';
+      vl.innerHTML=`<div class="val-item err">❌ Không đọc được file: ${er.message}</div>`;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function removeFile(id){
+  delete uploadedFiles[id];
+  document.getElementById('card-'+id).className='ucard';
+  setStatus(id,'waiting','Chưa upload');
+  document.getElementById('fi-'+id).className='file-info';
+  document.getElementById('vl-'+id).className='val-list';
+  document.getElementById('pw-'+id).className='preview-wrap';
+  document.getElementById('dzi-'+id).textContent='📄';
+  updateProgress();
+}
+
+// ============================================================
+// VALIDATION
+// ============================================================
+function validateSheet(sh,headers,rows,date){
+  const checks=[];
+  // 1. Required columns
+  const missing=sh.cols.filter(c=>!headers.includes(c));
+  if(missing.length>0)checks.push({type:'err',msg:`Thiếu cột bắt buộc: ${missing.join(', ')}`});
+  else checks.push({type:'ok',msg:`✓ Đủ ${sh.cols.length} cột theo chuẩn`});
+  // 2. Row count
+  if(rows.length===0)checks.push({type:'err',msg:'File không có dữ liệu'});
+  else if(rows.length<3)checks.push({type:'warn',msg:`Chỉ có ${rows.length} dòng dữ liệu — kiểm tra lại`});
+  else checks.push({type:'ok',msg:`✓ ${rows.length} dòng dữ liệu`});
+  // 3. Date column check
+  if(headers.includes('Ngay')){
+    const dateStr=new Date(date+'T00:00:00').toLocaleDateString('vi-VN');
+    const wrongDate=rows.filter(r=>r['Ngay']&&!String(r['Ngay']).includes(date.split('-').reverse().join('/'))&&!String(r['Ngay']).includes(date));
+    if(wrongDate.length>0)checks.push({type:'warn',msg:`${wrongDate.length} dòng có ngày khác ${dateStr} — kiểm tra`});
+    else checks.push({type:'ok',msg:`✓ Ngày khớp với báo cáo ${dateStr}`});
+  }
+  // 4. Numeric check
+  const numCols=sh.cols.filter(c=>c.includes('SL')||c.includes('Tien')||c.includes('Gia')||c.includes('Du'));
+  let numErr=0;
+  rows.forEach(r=>numCols.forEach(c=>{if(r[c]!==''&&isNaN(+r[c]))numErr++;}));
+  if(numErr>0)checks.push({type:'warn',msg:`${numErr} ô số bị sai định dạng`});
+  else if(numCols.length>0)checks.push({type:'ok',msg:'✓ Dữ liệu số hợp lệ'});
+  return checks;
+}
+
+function renderValidation(id,checks){
+  const vl=document.getElementById('vl-'+id);
+  vl.className='val-list show';
+  vl.innerHTML=checks.map(c=>`<div class="val-item ${c.type}">${c.type==='ok'?'✓':c.type==='warn'?'⚠':'✗'} ${c.msg}</div>`).join('');
+}
+
+function renderPreview(id,rows,headers){
+  const pw=document.getElementById('pw-'+id);
+  const previewRows=rows.slice(0,3);
+  const cols=headers.slice(0,6); // max 6 cols in preview
+  pw.className='preview-wrap show';
+  pw.innerHTML=`<div style="font-size:10px;color:var(--gray);margin-bottom:4px">Xem trước (3 dòng đầu, ${headers.length} cột):</div>
+  <table class="prev-tbl">
+    <thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}${headers.length>6?'<th>...</th>':''}</tr></thead>
+    <tbody>${previewRows.map(r=>`<tr>${cols.map(c=>`<td>${r[c]??''}</td>`).join('')}${headers.length>6?`<td style="color:var(--gray)">+${headers.length-6} cột</td>`:''}</tr>`).join('')}</tbody>
+  </table>`;
+}
+
+// ============================================================
+// PROGRESS
+// ============================================================
+function updateProgress(){
+  const sheets=currentUser.sheets;
+  const reqSheets=sheets.filter(s=>s.req);
+  let ok=0,err=0;
+  sheets.forEach(s=>{
+    if(uploadedFiles[s.id]){
+      if(uploadedFiles[s.id].valid)ok++;
+      else err++;
+    }
+  });
+  const wait=sheets.length-ok-err;
+  const pct=Math.round(ok/reqSheets.length*100);
+
+  document.getElementById('cntOk').textContent=ok+' file đã upload hợp lệ';
+  document.getElementById('cntWait').textContent=wait+' file chưa upload';
+  document.getElementById('cntErr').textContent=err>0?err+' file có lỗi':'';
+  document.getElementById('progFill').style.width=Math.min(100,pct)+'%';
+
+  const allReqDone=reqSheets.every(s=>uploadedFiles[s.id]?.valid);
+  document.getElementById('btnSubmit').disabled=!allReqDone;
+
+  if(allReqDone)
+    document.getElementById('submitNote').textContent=`✅ Đã upload đủ ${ok}/${sheets.length} file. Sẵn sàng nộp báo cáo.`;
+  else if(err>0)
+    document.getElementById('submitNote').textContent=`⚠ Có ${err} file lỗi. Vui lòng kiểm tra và upload lại.`;
+  else
+    document.getElementById('submitNote').textContent=`Cần upload đủ ${reqSheets.length} file bắt buộc (*) trước khi nộp.`;
+}
+
+// ============================================================
+// SUBMIT
+// ============================================================
+function doSubmit(){
+  showLoad('Đang nộp báo cáo...');
+  setTimeout(()=>{
+    // Save to history
+    const hist=getHistory();
+    const d=new Date(reportDate+'T00:00:00');
+    hist.unshift({
+      role:currentUser.role, label:currentUser.label,
+      date:reportDate, dateStr:d.toLocaleDateString('vi-VN'),
+      submittedAt:new Date().toLocaleString('vi-VN'),
+      files:currentUser.sheets.filter(s=>uploadedFiles[s.id]).map(s=>({id:s.id,name:s.name,rows:uploadedFiles[s.id].rows.length})),
+    });
+    saveHistory(hist.slice(0,30));
+    hideLoad();
+    showToast('✅ Nộp báo cáo '+d.toLocaleDateString('vi-VN')+' thành công!');
+    renderHistory();
+    // Reset uploads
+    uploadedFiles={};
+    currentUser.sheets.forEach(s=>removeFile(s.id));
+    // Advance date
+    const nd=new Date(reportDate+'T00:00:00'); nd.setDate(nd.getDate()+1);
+    document.getElementById('reportDate').value=nd.toISOString().split('T')[0];
+    reportDate=nd.toISOString().split('T')[0];
+    updateDateUI(); updateProgress();
+  },1200);
+}
+
+// ============================================================
+// HISTORY
+// ============================================================
+function getHistory(){try{return JSON.parse(localStorage.getItem(HIST_KEY)||'[]');}catch{return[];}}
+function saveHistory(h){try{localStorage.setItem(HIST_KEY,JSON.stringify(h));}catch{}}
+
+function renderHistory(){
+  const hist=getHistory().filter(h=>h.role===currentUser?.role).slice(0,7);
+  const el=document.getElementById('historyList');
+  if(hist.length===0){el.innerHTML='<div style="font-size:12px;color:var(--gray);padding:10px">Chưa có lịch sử nộp báo cáo.</div>';return;}
+  el.innerHTML=hist.map(h=>`
+    <div class="hitem">
+      <span class="hbadge">${h.role}</span>
+      <span class="hname">${h.dateStr}</span>
+      <span class="hfile">${h.files.map(f=>f.name+' ('+f.rows+'d)').join(' · ')}</span>
+      <span class="hdate">Nộp lúc ${h.submittedAt}</span>
+      <span class="hstatus">✓ Đã nộp</span>
+    </div>`).join('');
+}
+
+// ============================================================
+// COUNTDOWN to 08:00 next day
+// ============================================================
+function startCountdown(){
+  function tick(){
+    const now=new Date();
+    const target=new Date(now); target.setDate(target.getDate()+1); target.setHours(8,0,0,0);
+    const diff=target-now;
+    const h=Math.floor(diff/3600000);
+    const m=Math.floor((diff%3600000)/60000);
+    const s=Math.floor((diff%60000)/1000);
+    const str=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    document.getElementById('countdownEl').textContent=str;
+    if(h<2) document.getElementById('countdownEl').style.color='#fca5a5';
+  }
+  tick(); setInterval(tick,1000);
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function fmtSize(b){return b>1048576?(b/1048576).toFixed(1)+' MB':b>1024?(b/1024).toFixed(0)+' KB':b+' B';}
+function setStatus(id,type,txt){const el=document.getElementById('st-'+id);el.textContent=txt;el.className='uc-status '+(type==='ok'?'st-ok':type==='error'?'st-error':type==='loading'?'st-loading':'st-waiting');}
+function showLoad(m){document.getElementById('ltxt').textContent=m;document.getElementById('lo').classList.add('show');}
+function hideLoad(){document.getElementById('lo').classList.remove('show');}
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),4000);}
+function tick(){const n=new Date();document.getElementById('clk').textContent=n.toLocaleTimeString('vi-VN');}
+setInterval(tick,1000);tick();
+</script>
+</body>
+</html>
