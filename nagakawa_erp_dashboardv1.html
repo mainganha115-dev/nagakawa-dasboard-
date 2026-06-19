@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Naga ERP — Báo cáo điều hành Ban TGĐ</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --red:#C8102E;--red-d:#9a0c22;--red-l:#fdf0f2;--red-m:#fecaca;
+  --navy:#0D1B35;--navy2:#162040;--navy-l:#e8ecf6;
+  --green:#1B7A3E;--green-l:#e8f5ee;
+  --amber:#b45309;--amber-l:#fef3c7;
+  --blue:#1d4ed8;--blue-l:#eff6ff;
+  --purple:#7c3aed;--purple-l:#f5f3ff;
+  --gray:#6B7280;--gray-l:#F3F4F6;
+  --border:#E5E7EB;--text:#111827;--text2:#4B5563;
+  --shadow:0 1px 3px rgba(0,0,0,.07);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#EEF0F5;color:var(--text);font-size:13px;}
+
+/* NAV */
+.erp-nav{height:44px;background:var(--navy);display:flex;align-items:center;padding:0 18px;position:sticky;top:0;z-index:300;box-shadow:0 1px 4px rgba(0,0,0,.3);}
+.nav-logo{display:flex;align-items:center;gap:8px;color:#fff;font-size:13px;font-weight:700;letter-spacing:.5px;padding-right:20px;border-right:1px solid rgba(255,255,255,.12);}
+.nav-logo span{background:var(--red);padding:3px 7px;border-radius:5px;font-size:11px;}
+.nav-menus{display:flex;align-items:center;height:100%;padding-left:4px;flex:1;}
+.nm{color:rgba(255,255,255,.6);font-size:12px;padding:0 14px;height:100%;display:flex;align-items:center;cursor:pointer;border-bottom:2px solid transparent;transition:.12s;white-space:nowrap;}
+.nm:hover{color:#fff;}.nm.act{color:#fff;border-color:var(--red);}
+.nav-r{display:flex;align-items:center;gap:10px;}
+.nav-ava{width:26px;height:26px;background:var(--red);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700;}
+.nav-uname{color:rgba(255,255,255,.8);font-size:11px;}.nav-role{color:rgba(255,255,255,.45);font-size:9.5px;}
+.nav-bell{color:rgba(255,255,255,.6);font-size:14px;cursor:pointer;position:relative;}
+.nav-bell .nb{position:absolute;top:-4px;right:-5px;background:var(--red);color:#fff;font-size:8px;padding:1px 4px;border-radius:6px;}
+
+/* BREADCRUMB */
+.bc{background:#fff;border-bottom:1px solid var(--border);padding:7px 20px;display:flex;align-items:center;gap:5px;font-size:11px;color:var(--gray);}
+.bc-act{color:var(--text);font-weight:600;}
+
+/* MODULE HEADER */
+.mod-hd{background:#fff;border-bottom:2px solid var(--red);padding:10px 20px 0;display:flex;align-items:flex-end;justify-content:space-between;}
+.mod-title-row{display:flex;align-items:center;gap:10px;padding-bottom:10px;}
+.mod-ico{width:36px;height:36px;background:var(--red);border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;}
+.mod-name{font-size:16px;font-weight:700;color:var(--navy);}
+.mod-sub{font-size:10.5px;color:var(--gray);margin-top:2px;}
+.mod-btns{display:flex;align-items:center;gap:6px;padding-bottom:10px;}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:.12s;}
+.btn-ol{background:#fff;color:var(--text2);border-color:var(--border);}
+.btn-ol:hover{border-color:var(--red);color:var(--red);}
+.btn-grn{background:var(--green);color:#fff;}.btn-grn:hover{background:#145f30;}
+.btn-nv{background:var(--navy);color:#fff;}.btn-nv:hover{background:var(--navy2);}
+.btn-red{background:var(--red);color:#fff;}.btn-red:hover{background:var(--red-d);}
+
+/* TABS */
+.mod-tabs{background:#fff;border-bottom:1px solid var(--border);padding:0 20px;display:flex;}
+.tab{padding:11px 18px;font-size:12px;font-weight:600;color:var(--gray);cursor:pointer;border-bottom:2px solid transparent;transition:.12s;white-space:nowrap;}
+.tab:hover{color:var(--text);}.tab.act{color:var(--red);border-color:var(--red);}
+
+/* FILTER BAR */
+.filter-bar{background:#fff;border-bottom:1px solid var(--border);padding:8px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.flbl{font-size:11px;color:var(--gray);font-weight:500;white-space:nowrap;}
+.pbwrap{display:flex;gap:2px;}
+.pb{padding:4px 10px;border-radius:5px;font-size:11px;font-weight:600;border:1px solid var(--border);background:#fff;color:var(--text2);cursor:pointer;transition:.12s;}
+.pb:hover{border-color:var(--red);color:var(--red);}.pb.act{background:var(--red);color:#fff;border-color:var(--red);}
+.fsel{padding:5px 8px;border:1px solid var(--border);border-radius:5px;font-size:12px;outline:none;color:var(--text);font-family:inherit;background:#fff;}
+.fsel:focus{border-color:var(--red);}
+.fdate{padding:4px 8px;border:1px solid var(--border);border-radius:5px;font-size:12px;outline:none;font-family:inherit;}
+.fsep{width:1px;height:26px;background:var(--border);}
+.fr{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* UPLOAD STATUS BAR */
+.usbar{background:#fff;border-bottom:1px solid var(--border);padding:7px 20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.usbar-lbl{font-size:11px;font-weight:600;color:var(--text2);white-space:nowrap;}
+.uc{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:12px;font-size:10.5px;font-weight:600;border:1px solid transparent;}
+.uc-ok{background:var(--green-l);color:#166534;border-color:#bbf7d0;}
+.uc-late{background:var(--amber-l);color:#92400e;border-color:#fde68a;}
+.uc-miss{background:var(--red-l);color:#991b1b;border-color:var(--red-m);}
+.uc-na{background:var(--gray-l);color:var(--gray);border-color:var(--border);}
+.ucd{width:5px;height:5px;border-radius:50%;}
+.dok{background:var(--green);}.dlate{background:#f59e0b;}.dmiss{background:var(--red);}.dna{background:var(--gray);}
+
+/* MAIN */
+.main{padding:14px 20px;max-width:1500px;margin:0 auto;}
+.sec{font-size:10px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.8px;margin:12px 0 8px;display:flex;align-items:center;gap:6px;}
+.sec::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* KPI */
+.kpi6{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:12px;}
+.kcard{background:#fff;border-radius:9px;padding:12px 14px;border-top:3px solid var(--border);box-shadow:var(--shadow);}
+.kcard.cr{border-color:var(--red);}.kcard.cg{border-color:var(--green);}
+.kcard.ca{border-color:var(--amber);}.kcard.cd{border-color:#D4A843;}
+.kcard.cb{border-color:var(--blue);}.kcard.cn{border-color:var(--navy);}
+.klbl{font-size:10px;color:var(--gray);font-weight:500;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;}
+.kval{font-size:20px;font-weight:700;color:var(--text);}
+.kunit{font-size:11px;font-weight:400;color:var(--gray);}
+.kmeta{margin-top:5px;display:flex;align-items:center;justify-content:space-between;gap:4px;}
+.kmeta-txt{font-size:10px;display:flex;flex-direction:column;gap:1px;}
+.mk{color:var(--blue);}.mp{color:var(--purple);}
+.kbar{height:4px;background:var(--gray-l);border-radius:2px;overflow:hidden;width:52px;}
+.kbf{height:100%;border-radius:2px;}
+.bg{background:var(--green);}.ba{background:#f59e0b;}.br{background:var(--red);}
+
+/* LŨY KẾ */
+.lk4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px;}
+.lkc{background:#fff;border-radius:9px;padding:11px 14px;box-shadow:var(--shadow);border-left:3px solid var(--border);}
+.lkc.l1{border-color:var(--red);}.lkc.l2{border-color:var(--amber);}
+.lkc.l3{border-color:var(--purple);}.lkc.l4{border-color:var(--navy);}
+.lklbl{font-size:10px;color:var(--gray);font-weight:500;text-transform:uppercase;margin-bottom:3px;}
+.lkval{font-size:18px;font-weight:700;color:var(--text);}
+.lkunit{font-size:11px;font-weight:400;color:var(--gray);}
+.lkmeta{display:flex;gap:10px;margin-top:4px;flex-wrap:wrap;}
+.lkmeta .mk{font-size:9.5px;}.lkmeta .mp{font-size:9.5px;}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.g13{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;margin-bottom:12px;}
+.card{background:#fff;border-radius:9px;padding:14px 16px;box-shadow:var(--shadow);}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid var(--border);}
+.ct{font-size:13px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:6px;}
+.ctag{font-size:10.5px;color:var(--gray);font-weight:400;}
+.chr{display:flex;align-items:center;gap:6px;}
+.bxs{padding:3px 9px;font-size:11px;border-radius:5px;border:1px solid var(--border);background:#fff;color:var(--text2);cursor:pointer;font-family:inherit;}
+.bxs:hover{border-color:var(--red);color:var(--red);}
+
+/* TABLES */
+.tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.tbl thead{background:#f8fafc;}
+.tbl th{color:var(--gray);font-weight:700;text-align:left;padding:7px 10px;font-size:10.5px;border-bottom:2px solid var(--border);white-space:nowrap;text-transform:uppercase;letter-spacing:.3px;}
+.tbl td{padding:8px 10px;border-bottom:1px solid #F3F4F6;vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:#FAFAFA;}
+.tbl .num{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;}
+.tbl .r{text-align:right;}
+.up{color:var(--green);font-weight:600;}.dn{color:var(--red);font-weight:600;}.eq{color:var(--gray);}
+
+/* MINI BAR */
+.mbar{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;}
+.mtrack{width:54px;height:5px;background:#e5e7eb;border-radius:3px;overflow:hidden;display:inline-block;}
+.mfill{height:100%;border-radius:3px;}
+
+/* PILLS */
+.pill{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:10px;font-weight:700;}
+.pr{background:var(--red-l);color:#991b1b;}.pa{background:var(--amber-l);color:#92400e;}
+.pg{background:var(--green-l);color:#166534;}.pb{background:var(--blue-l);color:#1e40af;}
+
+/* ALERTS */
+.alerts{display:flex;flex-direction:column;gap:5px;}
+.alert{border-radius:8px;padding:9px 13px;font-size:12px;display:flex;align-items:flex-start;gap:9px;border-left:3px solid transparent;}
+.alert.danger{background:var(--red-l);border-color:var(--red);color:#7f1d1d;}
+.alert.warn{background:var(--amber-l);border-color:var(--amber);color:#78350f;}
+.alert.info{background:var(--blue-l);border-color:var(--blue);color:#1e3a8a;}
+.alert.ok{background:var(--green-l);border-color:var(--green);color:#14532d;}
+.a-ico{font-size:14px;flex-shrink:0;margin-top:1px;}
+.a-cls{margin-left:auto;cursor:pointer;opacity:.45;font-size:13px;flex-shrink:0;}.a-cls:hover{opacity:1;}
+
+/* CHART */
+.cwrap{position:relative;width:100%;}
+.cleg{display:flex;gap:14px;margin-bottom:6px;font-size:11px;color:var(--gray);}
+.cleg span{display:flex;align-items:center;gap:4px;}
+.ldot{width:10px;height:3px;border-radius:2px;display:inline-block;}
+
+/* ── UPLOAD SECTION ── */
+.deadline-banner{background:linear-gradient(135deg,#7c1111,#b91c1c);color:#fff;border-radius:9px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
+.dl-info .dl-title{font-size:13px;font-weight:700;}
+.dl-info .dl-sub{font-size:10.5px;color:rgba(255,255,255,.7);margin-top:2px;}
+.dl-timer{font-size:22px;font-weight:800;color:#D4A843;font-variant-numeric:tabular-nums;letter-spacing:1px;}
+
+.up-config{background:#fff;border-radius:9px;padding:14px 16px;box-shadow:var(--shadow);margin-bottom:12px;}
+.up-config .form-row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:10px;}
+.up-config .fgrp{display:flex;flex-direction:column;gap:4px;}
+.up-config .fgrp label{font-size:11px;font-weight:600;color:var(--text2);}
+.up-config .fgrp select,.up-config .fgrp input{padding:7px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:12px;outline:none;font-family:inherit;}
+.up-config .fgrp select:focus,.up-config .fgrp input:focus{border-color:var(--red);}
+
+.up-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.ucard{background:#fff;border-radius:9px;padding:14px 16px;box-shadow:var(--shadow);border:1.5px solid var(--border);transition:.15s;}
+.ucard.ok{border-color:var(--green);background:#fafffe;}
+.ucard.err{border-color:var(--red);}
+.uhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.ucode{background:var(--navy);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;letter-spacing:.4px;}
+.ust{font-size:10.5px;padding:2px 8px;border-radius:10px;font-weight:600;}
+.ust-wait{background:var(--gray-l);color:var(--gray);}
+.ust-ok{background:var(--green-l);color:var(--green);}
+.ust-err{background:var(--red-l);color:#991b1b;}
+.dropzone{border:2px dashed var(--border);border-radius:7px;padding:16px;text-align:center;cursor:pointer;transition:.15s;position:relative;}
+.dropzone:hover,.dropzone.over{border-color:var(--red);background:var(--red-l);}
+.ucard.ok .dropzone{border-color:var(--green);background:var(--green-l);}
+.dz-in{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.dz-ico{font-size:22px;margin-bottom:5px;}
+.dz-txt{font-size:12px;color:var(--text2);font-weight:500;}
+.dz-sub{font-size:10.5px;color:var(--gray);margin-top:2px;}
+.fi-row{display:none;margin-top:8px;padding:7px 10px;background:var(--green-l);border-radius:6px;font-size:11px;color:var(--green);align-items:center;gap:6px;}
+.fi-row.show{display:flex;}
+.fi-name{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fi-rm{cursor:pointer;color:var(--red);font-size:13px;flex-shrink:0;}
+.val-items{margin-top:7px;display:none;flex-direction:column;gap:3px;}
+.val-items.show{display:flex;}
+.vi{font-size:10.5px;display:flex;align-items:flex-start;gap:4px;}
+.vi.ok{color:var(--green);}.vi.err{color:var(--red);}.vi.warn{color:var(--amber);}
+.prev-wrap{margin-top:8px;display:none;max-height:110px;overflow-y:auto;}
+.prev-wrap.show{display:block;}
+.ptbl{width:100%;border-collapse:collapse;font-size:10.5px;}
+.ptbl th{background:var(--gray-l);color:var(--gray);font-weight:600;padding:4px 6px;text-align:left;position:sticky;top:0;}
+.ptbl td{padding:4px 6px;border-bottom:1px solid #F3F4F6;}
+
+.submit-box{background:#fff;border-radius:9px;padding:14px 16px;box-shadow:var(--shadow);margin-bottom:12px;}
+.sub-stats{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;margin-bottom:8px;}
+.sub-stats span{display:flex;align-items:center;gap:4px;}
+.sdot2{width:7px;height:7px;border-radius:50%;}
+.ptrack{height:6px;background:var(--gray-l);border-radius:3px;overflow:hidden;margin-bottom:10px;}
+.pfill{height:100%;background:var(--green);border-radius:3px;transition:width .4s;}
+
+.hist-list{display:flex;flex-direction:column;gap:5px;}
+.hitem{background:#fff;border-radius:7px;padding:9px 13px;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow);flex-wrap:wrap;}
+.hbadge{background:var(--navy);color:#fff;font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:4px;}
+.hname{flex:1;font-size:11.5px;font-weight:500;min-width:100px;}
+.hfile{font-size:10.5px;color:var(--blue);}
+.htime{font-size:10.5px;color:var(--gray);}
+.hst-ok{background:var(--green-l);color:var(--green);font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;}
+.hst-err{background:var(--red-l);color:#991b1b;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;}
+
+/* TOAST + LOADING */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--green);color:#fff;border-radius:9px;padding:11px 16px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.18);transform:translateY(70px);opacity:0;transition:all .3s;z-index:999;display:flex;align-items:center;gap:7px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.loading{display:none;position:fixed;inset:0;background:rgba(13,27,53,.8);z-index:998;align-items:center;justify-content:center;flex-direction:column;gap:12px;}
+.loading.show{display:flex;}
+.spinner{width:34px;height:34px;border:3px solid rgba(255,255,255,.2);border-top-color:#D4A843;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ltext{color:#fff;font-size:13px;}
+
+@media(max-width:1100px){
+  .kpi6{grid-template-columns:repeat(3,1fr);}
+  .lk4{grid-template-columns:repeat(2,1fr);}
+  .g2,.g13,.up-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="loading" id="lo"><div class="spinner"></div><div class="ltext" id="ltxt">Đang xử lý...</div></div>
+<div class="toast" id="toast"></div>
+
+<!-- ERP NAV -->
+<div class="erp-nav">
+  <div class="nav-logo"><span>NGC</span> NAGA ERP</div>
+  <div class="nav-menus">
+    <div class="nm">Bán hàng</div><div class="nm">Kho</div>
+    <div class="nm">Kế toán</div><div class="nm">Nhân sự</div>
+    <div class="nm act">Báo cáo điều hành</div><div class="nm">Cấu hình</div>
+  </div>
+  <div class="nav-r">
+    <div class="nav-bell">🔔<span class="nb">4</span></div>
+    <div class="nav-ava">TG</div>
+    <div><div class="nav-uname">Tổng Giám Đốc</div><div class="nav-role">Nagakawa Group</div></div>
+  </div>
+</div>
+
+<!-- BREADCRUMB -->
+<div class="bc">
+  <span>Trang chủ</span><span>›</span><span>Báo cáo</span><span>›</span>
+  <span class="bc-act">Báo cáo điều hành Ban TGĐ</span>
+</div>
+
+<!-- MODULE HEADER -->
+<div class="mod-hd">
+  <div class="mod-title-row">
+    <div class="mod-ico">📊</div>
+    <div>
+      <div class="mod-name">Báo cáo điều hành Ban TGĐ</div>
+      <div class="mod-sub">CEO Intelligence Dashboard · Cập nhật: 09/06/2026 07:45 · 9 đơn vị</div>
+    </div>
+  </div>
+  <div class="mod-btns">
+    <button class="btn btn-ol" onclick="switchTab('upload')">📂 Upload dữ liệu</button>
+    <button class="btn btn-ol" onclick="toast('👁 Mở xem trước PDF...')">👁 Xem trước</button>
+    <button class="btn btn-ol" onclick="toast('📄 Đang xuất PDF...')">📄 Xuất PDF</button>
+    <button class="btn btn-grn" onclick="toast('📊 Đang xuất Excel...')">📊 Xuất Excel</button>
+    <button class="btn btn-nv" onclick="toast('🔄 Đang làm mới...')">🔄 Làm mới</button>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="mod-tabs">
+  <div class="tab act" id="tab-db" onclick="switchTab('db')">📊 Dashboard tổng quan</div>
+  <div class="tab" id="tab-upload" onclick="switchTab('upload')">📂 Upload dữ liệu</div>
+  <div class="tab" id="tab-rpt" onclick="switchTab('rpt')">📋 Báo cáo chi tiết</div>
+</div>
+
+<!-- ═════════ VIEW: DASHBOARD ═════════ -->
+<div id="view-db">
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <span class="flbl">Kỳ:</span>
+  <div class="pbwrap">
+    <button class="pb" onclick="setPeriod(this)">Hôm nay</button>
+    <button class="pb" onclick="setPeriod(this)">Tuần</button>
+    <button class="pb act" onclick="setPeriod(this)">Tháng</button>
+    <button class="pb" onclick="setPeriod(this)">Quý</button>
+    <button class="pb" onclick="setPeriod(this)">Bán niên</button>
+    <button class="pb" onclick="setPeriod(this)">Năm</button>
+  </div>
+  <div class="fsep"></div>
+  <span class="flbl">Từ ngày:</span><input type="date" class="fdate" value="2026-06-01"/>
+  <span class="flbl">Đến:</span><input type="date" class="fdate" value="2026-06-09"/>
+  <div class="fsep"></div>
+  <span class="flbl">Đơn vị:</span>
+  <select class="fsel">
+    <option>Tất cả</option><option>NAA</option><option>NAH</option><option>NAD</option>
+    <option>NAM</option><option>NAO</option><option>NAE</option><option>ĐMX</option><option>VPHY</option>
+  </select>
+  <span class="flbl">Ngành hàng:</span>
+  <select class="fsel">
+    <option>Tất cả</option><option>Điều hòa</option><option>Gia dụng</option><option>Bếp cao cấp</option>
+  </select>
+  <span class="flbl">So sánh:</span>
+  <select class="fsel"><option>vs Kế hoạch</option><option>vs Cùng kỳ năm trước</option><option>Cả hai</option></select>
+  <div class="fr"><span class="sdot"></span>Dữ liệu: <strong>09/06/2026 07:45</strong></div>
+</div>
+
+<!-- TRẠNG THÁI NỘP -->
+<div class="usbar">
+  <span class="usbar-lbl">📋 Trạng thái nộp — 09/06/2026:</span>
+  <span class="uc uc-ok"><span class="ucd dok"></span>NAA ✓ 07:12</span>
+  <span class="uc uc-ok"><span class="ucd dok"></span>NAH ✓ 07:28</span>
+  <span class="uc uc-late"><span class="ucd dlate"></span>NAD ⏳ Chậm nộp</span>
+  <span class="uc uc-ok"><span class="ucd dok"></span>NAM ✓ 06:55</span>
+  <span class="uc uc-ok"><span class="ucd dok"></span>NAO ✓ 07:30</span>
+  <span class="uc uc-miss"><span class="ucd dmiss"></span>NAE ✗ Chưa nộp</span>
+  <span class="uc uc-ok"><span class="ucd dok"></span>ĐMX ✓ 07:05</span>
+  <span class="uc uc-ok"><span class="ucd dok"></span>VPHY ✓ 06:30</span>
+  <span class="uc uc-na"><span class="ucd dna"></span>BO Không PS</span>
+  <span style="margin-left:auto"><button class="bxs" onclick="switchTab('upload')">Quản lý upload →</button></span>
+</div>
+
+<div class="main">
+
+<!-- KPI TỔNG QUAN -->
+<div class="sec">📊 Chỉ số tổng quan — Tháng 6/2026 (lũy kế đến 09/06)</div>
+<div class="kpi6">
+  <div class="kcard cr">
+    <div class="klbl">Doanh thu thuần</div>
+    <div class="kval">248.6<span class="kunit"> tỷ</span></div>
+    <div class="kmeta">
+      <div class="kmeta-txt"><span class="mk">KH: 85.7% (290t)</span><span class="mp">Cùng kỳ: +7.2%</span></div>
+      <div class="kbar"><div class="kbf ba" style="width:86%"></div></div>
+    </div>
+  </div>
+  <div class="kcard cg">
+    <div class="klbl">Lợi nhuận gộp</div>
+    <div class="kval">89.2<span class="kunit"> tỷ</span></div>
+    <div class="kmeta">
+      <div class="kmeta-txt"><span class="mk">Biên: 35.9%</span><span class="mp">Cùng kỳ: +2.4%</span></div>
+      <div class="kbar"><div class="kbf bg" style="width:90%"></div></div>
+    </div>
+  </div>
+  <div class="kcard ca">
+    <div class="klbl">Chi phí hoạt động</div>
+    <div class="kval">31.2<span class="kunit"> tỷ</span></div>
+    <div class="kmeta">
+      <div class="kmeta-txt"><span class="mk" style="color:var(--red)">KH: 107% ⚠</span><span class="mp">Cùng kỳ: +4.1%</span></div>
+      <div class="kbar"><div class="kbf br" style="width:100%"></div></div>
+    </div>
+  </div>
+  <div class="kcard cd">
+    <div class="klbl">Công nợ phải thu</div>
+    <div class="kval">68.3<span class="kunit"> tỷ</span></div>
+    <div class="kmeta">
+      <div class="kmeta-txt"><span class="mk" style="color:var(--red)">Quá hạn: 12.7t</span><span class="mp">Cùng kỳ: +3.5%</span></div>
+      <div class="kbar"><div class="kbf br" style="width:40%"></div></div>
+    </div>
+  </div>
+  <div class="kcard cb">
+    <div class="klbl">Tồn kho (giá vốn)</div>
+    <div class="kval">38.5<span class="kunit"> tỷ</span></div>
+    <div class="kmeta">
+      <div class="kmeta-txt"><span class="mk">KH: 96.3%</span><span class="mp">Cùng kỳ: −6.5%</span></div>
+      <div class="kbar"><div class="kbf bg" style="width:96%"></div></div>
+    </div>
+  </div>
+  <div class="kcard cn">
+    <div class="klbl">Nhân sự đi muộn</div>
+    <div class="kval">23<span class="kunit"> người</span></div>
+    <div class="kmeta">
+      <div class="kmeta-txt"><span class="mk" style="color:var(--red)">Tỷ lệ: 1.25%</span><span class="mp">Hôm qua: 18</span></div>
+      <div class="kbar"><div class="kbf br" style="width:35%"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- LŨY KẾ -->
+<div class="sec">📅 Doanh thu lũy kế đến 09/06/2026</div>
+<div class="lk4">
+  <div class="lkc l1">
+    <div class="lklbl">📅 Lũy kế tháng 6</div>
+    <div class="lkval">248.6 <span class="lkunit">tỷ</span></div>
+    <div class="lkmeta"><span class="mk">KH: 85.7% (290t)</span><span class="mp">Cùng kỳ: +7.2%</span></div>
+  </div>
+  <div class="lkc l2">
+    <div class="lklbl">📊 Lũy kế Quý 2</div>
+    <div class="lkval">687.4 <span class="lkunit">tỷ</span></div>
+    <div class="lkmeta"><span class="mk">KH: 88.4%</span><span class="mp">Cùng kỳ: +5.8%</span></div>
+  </div>
+  <div class="lkc l3">
+    <div class="lklbl">📈 Bán niên 2026</div>
+    <div class="lkval">1,322.4 <span class="lkunit">tỷ</span></div>
+    <div class="lkmeta"><span class="mk">KH: 91.9%</span><span class="mp">Cùng kỳ: +8.1%</span></div>
+  </div>
+  <div class="lkc l4">
+    <div class="lklbl">🏆 Lũy kế năm 2026</div>
+    <div class="lkval">1,322.4 <span class="lkunit">tỷ</span></div>
+    <div class="lkmeta"><span class="mk">KH: 91.9% (1,439t)</span><span class="mp">Cùng kỳ: +8.1%</span></div>
+  </div>
+</div>
+
+<!-- BIỂU ĐỒ + BẢNG ĐƠN VỊ -->
+<div class="sec">📈 Biểu đồ doanh thu & Thực hiện từng đơn vị</div>
+<div class="g13">
+  <div class="card">
+    <div class="ch">
+      <div class="ct">Doanh thu theo tháng <span class="ctag">Tỷ đồng</span></div>
+      <div class="chr">
+        <button class="bxs" onclick="toggleChart()">Đổi loại biểu đồ</button>
+        <span class="ctag">T1–T6/2026</span>
+      </div>
+    </div>
+    <div class="cleg">
+      <span><span class="ldot" style="background:#C8102E"></span>Thực hiện 2026</span>
+      <span><span class="ldot" style="background:#94a3b8"></span>Kế hoạch 2026</span>
+      <span><span class="ldot" style="background:#7c3aed"></span>Cùng kỳ 2025</span>
+    </div>
+    <div class="cwrap" style="height:220px"><canvas id="chartMain" role="img" aria-label="Biểu đồ doanh thu"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="ch">
+      <div class="ct">Doanh thu theo đơn vị <span class="ctag">Tỷ đồng</span></div>
+      <button class="bxs" onclick="toast('📊 Xuất Excel...')">Xuất Excel</button>
+    </div>
+    <!-- CỘT ĐÚNG THEO URD 7.2: Đơn vị / Thực hiện / Kế hoạch / % KH / Cùng kỳ / Tăng trưởng so với cùng kỳ -->
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>Đơn vị</th>
+          <th class="r">Thực hiện</th>
+          <th class="r">Kế hoạch</th>
+          <th class="r">% KH</th>
+          <th class="r">Cùng kỳ</th>
+          <th class="r">Tăng trưởng</th>
+        </tr>
+      </thead>
+      <tbody id="bodyDV"></tbody>
+      <tfoot id="footDV"></tfoot>
+    </table>
+  </div>
+</div>
+
+<!-- NGÀNH HÀNG -->
+<div class="sec">🏭 Doanh thu theo ngành hàng</div>
+<div class="card" style="margin-bottom:12px">
+  <div class="ch">
+    <div class="ct">Doanh thu theo ngành hàng <span class="ctag">Tỷ đồng</span></div>
+    <button class="bxs" onclick="toast('📊 Xuất Excel ngành hàng...')">Xuất Excel</button>
+  </div>
+  <!-- CỘT ĐÚNG THEO URD 7.3: Ngành hàng / DT tháng / DT năm / % KH / % Cùng kỳ -->
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th>Ngành hàng</th>
+        <th class="r">Doanh thu tháng</th>
+        <th class="r">Doanh thu năm</th>
+        <th class="r">% KH</th>
+        <th class="r">% Cùng kỳ</th>
+        <th>Tình trạng</th>
+      </tr>
+    </thead>
+    <tbody id="bodyNganh"></tbody>
+  </table>
+</div>
+
+<!-- CÔNG NỢ + KHO -->
+<div class="sec">💳 Công nợ & Nhập – Xuất – Tồn kho</div>
+<div class="g2">
+  <div class="card">
+    <div class="ch">
+      <div class="ct">Công nợ trong hạn / quá hạn <span class="ctag">Top khách hàng</span></div>
+      <button class="bxs" onclick="toast('📊 Xuất Excel công nợ...')">Xuất Excel</button>
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>Khách hàng</th><th>Đơn vị</th>
+          <th class="r">Tổng nợ</th><th class="r">Trong hạn</th>
+          <th class="r">Quá hạn</th><th class="r">Ngày quá hạn</th><th>Trạng thái</th>
+        </tr>
+      </thead>
+      <tbody id="bodyCN"></tbody>
+    </table>
+    <div style="display:flex;gap:16px;margin-top:9px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--text2)">
+      <span>Tổng: <strong>68.3 tỷ</strong></span>
+      <span>Trong hạn: <strong style="color:var(--green)">55.6 tỷ</strong></span>
+      <span>Quá hạn: <strong style="color:var(--red)">12.7 tỷ</strong></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch">
+      <div class="ct">Nhập – Xuất – Tồn kho <span class="ctag">Theo ngành hàng</span></div>
+      <button class="bxs" onclick="toast('📊 Xuất Excel kho...')">Xuất Excel</button>
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>Ngành hàng</th><th>Kho</th>
+          <th class="r">Nhập</th><th class="r">Xuất</th>
+          <th class="r">Tồn</th><th class="r">SL tồn</th><th>Cảnh báo</th>
+        </tr>
+      </thead>
+      <tbody id="bodyKho"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- CHI PHÍ + NHÂN SỰ -->
+<div class="sec">💰 Chi phí & Nhân sự đi muộn</div>
+<div class="g2">
+  <div class="card">
+    <div class="ch">
+      <div class="ct">Chi phí hoạt động</div>
+      <span class="ctag">Tháng 6/2026 — vs Kế hoạch & Cùng kỳ</span>
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr><th>Khoản mục</th><th class="r">Thực hiện</th><th class="r">Kế hoạch</th><th class="r">% KH</th><th class="r">Cùng kỳ</th><th>Tình trạng</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Lương & BHXH</td><td class="num">18.6</td><td class="r">18.0</td><td class="r"><strong class="dn">103%</strong></td><td class="r dn">+8.1%</td><td><span class="pill pa">Chú ý</span></td></tr>
+        <tr><td>Chi phí bán hàng</td><td class="num">7.8</td><td class="r">7.2</td><td class="r"><strong class="dn">108%</strong></td><td class="r dn">+11.4%</td><td><span class="pill pr">Vượt KH</span></td></tr>
+        <tr><td>Chi phí QLDN</td><td class="num">4.8</td><td class="r">4.5</td><td class="r"><strong class="dn">107%</strong></td><td class="r dn">+4.3%</td><td><span class="pill pa">Chú ý</span></td></tr>
+        <tr style="background:#f8fafc;font-weight:700;border-top:2px solid var(--border)"><td>Tổng cộng</td><td class="num" style="color:var(--red)">31.2</td><td class="r">29.7</td><td class="r"><strong class="dn">105%</strong></td><td class="r dn">+8.0%</td><td><span class="pill pr">Vượt KH</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="ch">
+      <div class="ct">Nhân sự đi muộn</div>
+      <span class="ctag">09/06/2026 — Từ module Chấm công</span>
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr><th>Đơn vị</th><th class="r">Tổng nhân sự</th><th class="r">Số người đi muộn</th><th class="r">Tỷ lệ đi muộn</th><th>Mức độ</th></tr>
+      </thead>
+      <tbody id="bodyNS"></tbody>
+    </table>
+    <div style="margin-top:9px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--text2)">
+      Tổng: <strong>1,842 NS</strong> &nbsp;|&nbsp; Đi muộn: <strong style="color:var(--red)">23 người (1.25%)</strong> &nbsp;|&nbsp; Ngưỡng: 1%
+    </div>
+  </div>
+</div>
+
+<!-- CẢNH BÁO -->
+<div class="sec">⚠️ Cảnh báo điều hành</div>
+<div class="alerts" id="alertBox"></div>
+
+</div><!-- /main -->
+</div><!-- /view-db -->
+
+<!-- ═════════ VIEW: UPLOAD ═════════ -->
+<div id="view-upload" style="display:none">
+<div class="main">
+
+  <div class="deadline-banner">
+    <div class="dl-info">
+      <div class="dl-title">⏰ Hạn nộp báo cáo: 08:00 sáng hôm sau</div>
+      <div class="dl-sub">Kế toán/Admin từng đơn vị upload trước 08:00 để TGĐ xem tổng kết. Upload lại sẽ được ghi version.</div>
+    </div>
+    <div class="dl-timer" id="timerEl">--:--:--</div>
+  </div>
+
+  <!-- CẤU HÌNH BÁO CÁO -->
+  <div class="up-config">
+    <div class="ch" style="margin-bottom:0;padding-bottom:0;border-bottom:none">
+      <div class="ct">📅 Thông tin báo cáo</div>
+    </div>
+    <div class="form-row">
+      <div class="fgrp">
+        <label>Ngày báo cáo</label>
+        <input type="date" id="upDate" value="2026-06-08"/>
+      </div>
+      <div class="fgrp">
+        <label>Đơn vị</label>
+        <select id="upUnit">
+          <option value="NAA">NAA — Điều hòa Miền Bắc</option>
+          <option value="NAH">NAH — Điều hòa Miền Nam</option>
+          <option value="NAD">NAD — Điều hòa Miền Trung</option>
+          <option value="NAM">NAM — Kênh Siêu thị</option>
+          <option value="NAO">NAO — Thương mại điện tử</option>
+          <option value="NAE">NAE — Gia dụng & Bếp</option>
+          <option value="DMX">ĐMX — Điện máy Xanh</option>
+          <option value="VPHY">VPHY — Nhà máy Hưng Yên</option>
+          <option value="BO">BO — Back Office</option>
+        </select>
+      </div>
+      <div class="fgrp">
+        <label>Loại báo cáo</label>
+        <select id="upType">
+          <option value="dt">Doanh thu ngày</option>
+          <option value="kho">Nhập – Xuất kho</option>
+          <option value="no">Công nợ phải thu</option>
+          <option value="cf">Chi phí</option>
+          <option value="ns">Nhân sự đi muộn</option>
+        </select>
+      </div>
+      <div class="fgrp">
+        <label>Ghi chú</label>
+        <input type="text" placeholder="Ghi chú nếu có..." style="width:200px"/>
+      </div>
+      <button class="btn btn-ol" style="margin-bottom:0" onclick="downloadTemplate()">📥 Tải template Excel</button>
+      <button class="btn btn-ol" style="margin-bottom:0" onclick="markNoData()">🚫 Không phát sinh</button>
+    </div>
+  </div>
+
+  <!-- UPLOAD GRID -->
+  <div class="sec">📂 Upload file báo cáo</div>
+  <div class="up-grid" id="upGrid"></div>
+
+  <!-- SUBMIT -->
+  <div class="submit-box">
+    <div class="ch"><div class="ct">📤 Xác nhận & Nộp báo cáo</div><span class="ctag" id="subDateLbl">—</span></div>
+    <div class="sub-stats">
+      <span><span class="sdot2" style="background:var(--green)"></span><span id="cntOk">0 file hợp lệ</span></span>
+      <span><span class="sdot2" style="background:var(--gray)"></span><span id="cntWait">0 chưa upload</span></span>
+      <span><span class="sdot2" style="background:var(--red)"></span><span id="cntErr">0 lỗi</span></span>
+    </div>
+    <div class="ptrack"><div class="pfill" id="subProg" style="width:0%"></div></div>
+    <div style="font-size:11.5px;color:var(--text2);margin-bottom:12px" id="subNote">Vui lòng upload file rồi bấm Xác nhận nộp.</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn btn-red" id="btnSubmit" onclick="doSubmit()" disabled>📤 Xác nhận nộp báo cáo</button>
+      <span style="font-size:11px;color:var(--gray)" id="subHelp">Cần ít nhất 1 file hợp lệ</span>
+    </div>
+  </div>
+
+  <!-- LỊCH SỬ -->
+  <div class="sec">🕐 Lịch sử nộp báo cáo (7 ngày gần nhất)</div>
+  <div class="hist-list" id="histList"></div>
+
+</div>
+</div><!-- /view-upload -->
+
+<!-- ═════════ VIEW: BÁO CÁO ═════════ -->
+<div id="view-rpt" style="display:none">
+<div class="main">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+    <div class="card" style="cursor:pointer" onclick="toast('📊 Mở báo cáo doanh thu theo đơn vị...')">
+      <div style="font-size:20px;margin-bottom:8px">📊</div>
+      <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:4px">Doanh thu theo đơn vị</div>
+      <div style="font-size:11px;color:var(--gray)">So sánh kế hoạch & cùng kỳ, drill-down theo ngày</div>
+      <div style="margin-top:10px;display:flex;gap:5px"><span class="pill pb">PDF</span><span class="pill pg">Excel</span></div>
+    </div>
+    <div class="card" style="cursor:pointer" onclick="toast('📊 Mở báo cáo ngành hàng...')">
+      <div style="font-size:20px;margin-bottom:8px">🏭</div>
+      <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:4px">Doanh thu theo ngành hàng</div>
+      <div style="font-size:11px;color:var(--gray)">Điều hòa, Gia dụng, Bếp cao cấp</div>
+      <div style="margin-top:10px;display:flex;gap:5px"><span class="pill pb">PDF</span><span class="pill pg">Excel</span></div>
+    </div>
+    <div class="card" style="cursor:pointer" onclick="toast('📊 Mở báo cáo công nợ...')">
+      <div style="font-size:20px;margin-bottom:8px">💳</div>
+      <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:4px">Công nợ trong hạn / quá hạn</div>
+      <div style="font-size:11px;color:var(--gray)">Top khách hàng nợ lớn, quá hạn</div>
+      <div style="margin-top:10px;display:flex;gap:5px"><span class="pill pb">PDF</span><span class="pill pg">Excel</span></div>
+    </div>
+    <div class="card" style="cursor:pointer" onclick="toast('📊 Mở báo cáo kho...')">
+      <div style="font-size:20px;margin-bottom:8px">📦</div>
+      <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:4px">Nhập – Xuất – Tồn kho</div>
+      <div style="font-size:11px;color:var(--gray)">Theo ngành hàng, đơn vị, cảnh báo tồn</div>
+      <div style="margin-top:10px;display:flex;gap:5px"><span class="pill pb">PDF</span><span class="pill pg">Excel</span></div>
+    </div>
+    <div class="card" style="cursor:pointer" onclick="toast('📊 Mở báo cáo chi phí...')">
+      <div style="font-size:20px;margin-bottom:8px">💰</div>
+      <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:4px">Chi phí hoạt động</div>
+      <div style="font-size:11px;color:var(--gray)">Theo đơn vị, loại chi phí, so kế hoạch</div>
+      <div style="margin-top:10px;display:flex;gap:5px"><span class="pill pb">PDF</span><span class="pill pg">Excel</span></div>
+    </div>
+    <div class="card" style="cursor:pointer" onclick="toast('📊 Mở báo cáo nhân sự...')">
+      <div style="font-size:20px;margin-bottom:8px">👥</div>
+      <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:4px">Nhân sự đi muộn</div>
+      <div style="font-size:11px;color:var(--gray)">Theo đơn vị, xu hướng tuần/tháng</div>
+      <div style="margin-top:10px;display:flex;gap:5px"><span class="pill pb">PDF</span><span class="pill pg">Excel</span></div>
+    </div>
+  </div>
+</div>
+</div><!-- /view-rpt -->
+
+<script>
+// ─── DEMO DATA ───
+const DATA_DV = [
+  {code:'NAA', name:'Điều hòa MB',   th:46.8, kh:72,  ck:41.1},
+  {code:'NAH', name:'Điều hòa MN',   th:52.4, kh:76,  ck:48.7},
+  {code:'NAD', name:'Điều hòa MT',   th:21.6, kh:36,  ck:19.4},
+  {code:'NAM', name:'Siêu thị',      th:37.2, kh:74,  ck:39.5},
+  {code:'NAO', name:'TMĐT',          th:14.9, kh:30,  ck:12.8},
+  {code:'NAE', name:'Gia dụng & Bếp',th:28.5, kh:42,  ck:24.2},
+  {code:'ĐMX', name:'Điện máy Xanh', th:47.2, kh:68,  ck:43.3},
+];
+const DATA_NGANH = [
+  {name:'Điều hòa',    thang:151.7, nam:814.2, khPct:64, ckPct:8.1},
+  {name:'Gia dụng',    thang:54.3,  nam:286.8, khPct:59, ckPct:12.4},
+  {name:'Bếp cao cấp', thang:42.6,  nam:221.5, khPct:57, ckPct:4.7},
+];
+const DATA_CN = [
+  {kh:'Công ty Minh Phát', dv:'NAA', total:18.4, inhon:10.2, quhan:8.2,  days:38, st:'warn'},
+  {kh:'Đại lý An Khang',   dv:'NAH', total:15.8, inhon:13.7, quhan:2.1,  days:12, st:'ok'},
+  {kh:'Siêu thị Gia Lộc',  dv:'NAM', total:22.6, inhon:11.9, quhan:10.7, days:52, st:'danger'},
+  {kh:'Sàn TMĐT HN',       dv:'NAO', total:7.4,  inhon:3.1,  quhan:4.3,  days:46, st:'danger'},
+  {kh:'MediaMart HN',      dv:'NAA', total:4.1,  inhon:4.1,  quhan:0,    days:0,  st:'ok'},
+];
+const DATA_KHO = [
+  {cat:'Điều hòa',    kho:'VPHY', nhap:42.6, xuat:38.4, ton:118.7, sl:8420, st:'ok'},
+  {cat:'Gia dụng',    kho:'VPHY', nhap:12.2, xuat:15.6, ton:39.1,  sl:5880, st:'high'},
+  {cat:'Bếp cao cấp', kho:'VPHY', nhap:6.8,  xuat:9.4,  ton:24.6,  sl:1120, st:'low'},
+];
+const DATA_NS = [
+  {dv:'NAA', total:320, muon:8, pct:'2.5%', lvl:'danger'},
+  {dv:'NAH', total:290, muon:4, pct:'1.4%', lvl:'warn'},
+  {dv:'NAD', total:180, muon:2, pct:'1.1%', lvl:'warn'},
+  {dv:'NAM', total:150, muon:3, pct:'2.0%', lvl:'danger'},
+  {dv:'VPHY',total:620, muon:4, pct:'0.6%', lvl:'ok'},
+  {dv:'BO',  total:282, muon:2, pct:'0.7%', lvl:'ok'},
+];
+const HIST = [
+  {code:'NAA',date:'08/06',type:'Doanh thu',file:'NAA_DT_08062026.xlsx',rows:47,at:'07:12 09/06',ok:true},
+  {code:'NAH',date:'08/06',type:'Doanh thu',file:'NAH_DT_08062026.xlsx',rows:39,at:'07:28 09/06',ok:true},
+  {code:'VPHY',date:'08/06',type:'Nhập–Xuất kho',file:'VPHY_KHO_08062026.xlsx',rows:124,at:'06:30 09/06',ok:true},
+  {code:'NAD',date:'08/06',type:'Doanh thu',file:'NAD_DT_08062026_v2.xlsx',rows:28,at:'08:45 09/06',ok:true},
+  {code:'BO',date:'08/06',type:'Chi phí',file:'BO_CF_08062026.xlsx',rows:16,at:'09:00 09/06',ok:false},
+];
+
+// ─── RENDER DASHBOARD ───
+function pct(a,b){return b>0?+(a/b*100).toFixed(0):0;}
+function fmtSign(v){const s=v>=0?'+':'';const cls=v>=0?'up':'dn';return`<span class="${cls}">${s}${v.toFixed(1)}%</span>`;}
+function miniBar(p){
+  const col=p>=90?'bg':p>=75?'ba':'br';
+  return`<div class="mbar"><div class="mtrack"><div class="mfill ${col}" style="width:${Math.min(100,p)}%"></div></div><strong style="font-size:11px;margin-left:2px">${p}%</strong></div>`;
+}
+function codeBadge(c){return`<span style="background:var(--navy);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;margin-right:5px">${c}</span>`;}
+
+function renderDV(){
+  let tTH=0,tKH=0,tCK=0;
+  document.getElementById('bodyDV').innerHTML=DATA_DV.map(r=>{
+    const p=pct(r.th,r.kh);
+    const tang=(r.th-r.ck)/r.ck*100;
+    tTH+=r.th;tKH+=r.kh;tCK+=r.ck;
+    return`<tr>
+      <td>${codeBadge(r.code)}${r.name}</td>
+      <td class="num">${r.th.toFixed(1)}</td>
+      <td class="r">${r.kh.toFixed(0)}</td>
+      <td class="r">${miniBar(p)}</td>
+      <td class="r">${r.ck.toFixed(1)}</td>
+      <td class="r">${fmtSign(tang)}</td>
+    </tr>`;
+  }).join('');
+  const tp=pct(tTH,tKH), tt=(tTH-tCK)/tCK*100;
+  document.getElementById('footDV').innerHTML=`<tr style="background:#f8fafc;font-weight:700;border-top:2px solid var(--border)">
+    <td>Tổng cộng</td>
+    <td class="num">${tTH.toFixed(1)}</td>
+    <td class="r">${tKH.toFixed(0)}</td>
+    <td class="r">${miniBar(tp)}</td>
+    <td class="r">${tCK.toFixed(1)}</td>
+    <td class="r">${fmtSign(tt)}</td>
+  </tr>`;
+}
+
+function renderNganh(){
+  document.getElementById('bodyNganh').innerHTML=DATA_NGANH.map(r=>{
+    const cls=r.khPct>=90?'pg':r.khPct>=75?'pa':'pr';
+    const lbl=r.khPct>=90?'Đạt KH':r.khPct>=75?'Chú ý':'Dưới KH';
+    return`<tr>
+      <td><strong>${r.name}</strong></td>
+      <td class="num">${r.thang.toFixed(1)}</td>
+      <td class="num">${r.nam.toFixed(1)}</td>
+      <td class="r"><span class="pill ${cls}">${r.khPct}%</span></td>
+      <td class="r">${fmtSign(r.ckPct)}</td>
+      <td><span class="pill ${cls}">${lbl}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderCN(){
+  document.getElementById('bodyCN').innerHTML=DATA_CN.map(r=>{
+    const pill=r.st==='danger'?'<span class="pill pr">Quá hạn cao</span>':r.st==='warn'?'<span class="pill pa">Theo dõi</span>':'<span class="pill pg">Trong kiểm soát</span>';
+    return`<tr>
+      <td>${r.kh}</td><td>${r.dv}</td>
+      <td class="num">${r.total.toFixed(1)}</td>
+      <td class="num up">${r.inhon.toFixed(1)}</td>
+      <td class="num ${r.quhan>0?'dn':''}">${r.quhan>0?r.quhan.toFixed(1):'—'}</td>
+      <td class="r ${r.days>30?'dn':''}">${r.days>0?r.days+' ngày':'—'}</td>
+      <td>${pill}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderKho(){
+  document.getElementById('bodyKho').innerHTML=DATA_KHO.map(r=>{
+    const pill=r.st==='ok'?'<span class="pill pg">Đủ hàng</span>':r.st==='high'?'<span class="pill pb">Tồn cao</span>':'<span class="pill pr">Tồn thấp</span>';
+    return`<tr>
+      <td><strong>${r.cat}</strong></td><td>${r.kho}</td>
+      <td class="num up">${r.nhap.toFixed(1)}</td>
+      <td class="num dn">${r.xuat.toFixed(1)}</td>
+      <td class="num">${r.ton.toFixed(1)}</td>
+      <td class="r">${r.sl.toLocaleString()}</td>
+      <td>${pill}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderNS(){
+  document.getElementById('bodyNS').innerHTML=DATA_NS.map(r=>{
+    const cls=r.lvl==='danger'?'pr':r.lvl==='warn'?'pa':'pg';
+    const lbl=r.lvl==='danger'?'Cao':r.lvl==='warn'?'Chú ý':'Bình thường';
+    const col=r.lvl==='danger'?'var(--red)':r.lvl==='warn'?'var(--amber)':'var(--green)';
+    return`<tr>
+      <td>${codeBadge(r.dv)}</td>
+      <td class="num">${r.total.toLocaleString()}</td>
+      <td class="num" style="color:${r.lvl!=='ok'?col:'inherit'}">${r.muon}</td>
+      <td class="r"><strong style="color:${col}">${r.pct}</strong></td>
+      <td><span class="pill ${cls}">${lbl}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAlerts(){
+  const items=[
+    {cls:'danger',i:'🚨',m:'<strong>Công nợ quá hạn cao:</strong> Siêu thị Gia Lộc (NAM) — 10.7 tỷ quá hạn 52 ngày. Sàn TMĐT HN (NAO) — 4.3 tỷ quá hạn 46 ngày. Yêu cầu xử lý ngay.'},
+    {cls:'danger',i:'📂',m:'<strong>NAE chưa nộp dữ liệu ngày 09/06</strong> — Đã quá hạn 1.5 giờ. Dashboard đang dùng dữ liệu từ 08/06. Yêu cầu nộp trước 12:00.'},
+    {cls:'warn',i:'⚠️',m:'<strong>Doanh thu tháng 6 đạt 85.7% kế hoạch</strong> — Còn 41.4 tỷ cần bù đắp. Bếp cao cấp (57% KH) và Gia dụng (59% KH) thấp nhất.'},
+    {cls:'warn',i:'💰',m:'<strong>Chi phí vượt kế hoạch 5%:</strong> Chi phí bán hàng tăng +11.4% so với cùng kỳ. Cần rà soát trong tuần.'},
+    {cls:'warn',i:'📦',m:'<strong>Tồn kho Bếp cao cấp dưới mức an toàn</strong> (1,120 chiếc). Cần đặt hàng bổ sung ngay.'},
+    {cls:'warn',i:'👥',m:'<strong>Nhân sự đi muộn vượt ngưỡng:</strong> NAA (2.5%) và NAM (2.0%) cao nhất — vượt mức cho phép 1%.'},
+    {cls:'ok',i:'📈',m:'<strong>Tăng trưởng so với cùng kỳ đạt +7.2%</strong> — Gia dụng dẫn đầu (+12.4%). NAE +17.8%, NAO +16.4%.'},
+  ];
+  document.getElementById('alertBox').innerHTML=items.map(x=>`
+    <div class="alert ${x.cls}">
+      <span class="a-ico">${x.i}</span>
+      <div style="flex:1">${x.m}</div>
+      <span class="a-cls" onclick="this.closest('.alert').remove()">✕</span>
+    </div>`).join('');
+}
+
+// ─── CHART ───
+let chartInst=null,chartType='line';
+function renderChart(){
+  if(chartInst){chartInst.destroy();chartInst=null;}
+  const ctx=document.getElementById('chartMain').getContext('2d');
+  chartInst=new Chart(ctx,{
+    type:chartType,
+    data:{
+      labels:['T1','T2','T3','T4','T5','T6 (LK)'],
+      datasets:[
+        {label:'Thực hiện 2026',data:[192,213,228,241,210,248.6],borderColor:'#C8102E',backgroundColor:chartType==='bar'?'rgba(200,16,46,.8)':'rgba(200,16,46,.08)',fill:chartType!=='bar',tension:.35,pointRadius:4,pointBackgroundColor:'#C8102E',pointBorderColor:'#fff',pointBorderWidth:2,borderWidth:2.5},
+        {label:'Kế hoạch 2026',data:[200,218,240,252,230,290],borderColor:'#94a3b8',borderDash:[5,3],borderWidth:1.5,pointRadius:0,fill:false,backgroundColor:'transparent'},
+        {label:'Cùng kỳ 2025',data:[179,198,211,224,194,231.9],borderColor:'#7c3aed',borderDash:[3,3],borderWidth:1.5,pointRadius:3,pointBackgroundColor:'#7c3aed',fill:false,backgroundColor:'transparent'},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:16}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y} tỷ`}}},
+      scales:{
+        y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:10},callback:v=>v+' tỷ'}},
+        x:{grid:{display:false},ticks:{font:{size:10},maxRotation:0}}
+      }
+    }
+  });
+}
+function toggleChart(){chartType=chartType==='line'?'bar':'line';renderChart();}
+
+// ─── PERIOD ───
+function setPeriod(el){
+  document.querySelectorAll('.pb').forEach(b=>b.classList.remove('act'));
+  el.classList.add('act');
+  toast('🔄 Cập nhật dữ liệu kỳ: '+el.textContent);
+}
+
+// ─── TABS ───
+function switchTab(t){
+  ['db','upload','rpt'].forEach(v=>{
+    document.getElementById('view-'+v).style.display=v===t?'block':'none';
+    document.getElementById('tab-'+v).classList.toggle('act',v===t);
+  });
+  if(t==='upload') initUpload();
+}
+
+// ─── UPLOAD ───
+let upFiles={};
+const UP_TYPES={
+  dt:{name:'Doanh thu ngày',cols:['Ngay','Ma_KH','Ten_KH','SL_DH','Doanh_Thu','Chiet_Khau','Thanh_Tien','No_PT']},
+  kho:{name:'Nhập–Xuất kho',cols:['Ngay','Ma_SP','Ten_SP','DVT','SL_Nhap','SL_Xuat','Don_Gia','Thanh_Tien']},
+  no:{name:'Công nợ',cols:['Ma_KH','Ten_KH','No_Dau_Ky','Phat_Sinh','No_Cuoi_Ky','Qua_Han_30','Qua_Han_60']},
+  cf:{name:'Chi phí',cols:['Ngay','Khoan_Muc','Don_Vi','So_Tien','KH','Ghi_chu']},
+  ns:{name:'Nhân sự đi muộn',cols:['Ngay','Don_Vi','Ma_NV','Ten_NV','Gio_Vao','Muon_Phut']},
+};
+
+function initUpload(){
+  upFiles={};
+  const d=new Date(document.getElementById('upDate')?.value||'2026-06-08');
+  document.getElementById('subDateLbl').textContent=d.toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+  const types=[
+    {id:'f1',name:'Báo cáo chính',req:true},
+    {id:'f2',name:'Dữ liệu bổ sung',req:false},
+  ];
+  document.getElementById('upGrid').innerHTML=types.map(t=>`
+    <div class="ucard" id="ucard-${t.id}">
+      <div class="uhead">
+        <div style="display:flex;align-items:center;gap:7px">
+          <span class="ucode" id="ubcode-${t.id}">${document.getElementById('upUnit')?.value||'NAA'}</span>
+          <span style="font-size:12px;font-weight:600">${t.name}${t.req?' <span style="color:var(--red)">*</span>':''}</span>
+        </div>
+        <span class="ust ust-wait" id="ust-${t.id}">Chưa upload</span>
+      </div>
+      <div class="dropzone" id="dz-${t.id}"
+           ondragover="event.preventDefault();this.classList.add('over')"
+           ondragleave="this.classList.remove('over')"
+           ondrop="doDrop(event,'${t.id}')">
+        <div class="dz-ico" id="dzi-${t.id}">📄</div>
+        <div class="dz-txt">Kéo thả file Excel vào đây</div>
+        <div class="dz-sub">hoặc click để chọn — .xlsx, .xls, .csv</div>
+        <input class="dz-in" type="file" accept=".xlsx,.xls,.csv" onchange="doFile(event,'${t.id}')"/>
+      </div>
+      <div class="fi-row" id="fi-${t.id}">
+        <span>📎</span>
+        <span class="fi-name" id="fn-${t.id}">—</span>
+        <span style="font-size:10.5px;color:var(--gray)" id="fsz-${t.id}">—</span>
+        <span class="fi-rm" onclick="rmFile('${t.id}')">✕</span>
+      </div>
+      <div class="val-items" id="vi-${t.id}"></div>
+      <div class="prev-wrap" id="pw-${t.id}"></div>
+    </div>`).join('');
+  renderHist();
+  updateSubProgress();
+  startTimer();
+}
+
+function doDrop(e,id){e.preventDefault();e.currentTarget.classList.remove('over');const f=e.dataTransfer.files[0];if(f)processFile(f,id);}
+function doFile(e,id){const f=e.target.files[0];if(f)processFile(f,id);}
+
+function processFile(file,id){
+  showLoad('Đang đọc và kiểm tra file...');
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const wb=XLSX.read(ev.target.result,{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+      const hdrs=rows.length>0?Object.keys(rows[0]):[];
+      const valid=rows.length>0;
+      upFiles[id]={file,rows,hdrs,valid};
+      document.getElementById('fi-'+id).className='fi-row show';
+      document.getElementById('fn-'+id).textContent=file.name;
+      document.getElementById('fsz-'+id).textContent=fmtSz(file.size);
+      document.getElementById('dzi-'+id).textContent=valid?'✅':'⚠️';
+      document.getElementById('ucard-'+id).className='ucard '+(valid?'ok':'err');
+      document.getElementById('ust-'+id).className='ust '+(valid?'ust-ok':'ust-err');
+      document.getElementById('ust-'+id).textContent=valid?'✓ Hợp lệ':'⚠ Lỗi';
+      const vi=document.getElementById('vi-'+id);
+      vi.className='val-items show';
+      vi.innerHTML=`
+        <div class="vi ok">✓ Đọc được ${rows.length} dòng dữ liệu</div>
+        <div class="vi ok">✓ ${hdrs.length} cột: ${hdrs.slice(0,5).join(', ')}${hdrs.length>5?'...':''}</div>
+        <div class="vi ${rows.length<3?'warn':'ok'}">${rows.length<3?'⚠ Ít dữ liệu — kiểm tra lại':'✓ Số lượng dòng hợp lệ'}</div>`;
+      if(rows.length>0){
+        const pw=document.getElementById('pw-'+id);
+        const cols=hdrs.slice(0,5);
+        pw.className='prev-wrap show';
+        pw.innerHTML=`<div style="font-size:10px;color:var(--gray);margin-bottom:3px">Xem trước (${Math.min(5,rows.length)} dòng đầu):</div>
+          <table class="ptbl"><thead><tr>${cols.map(h=>`<th>${h}</th>`).join('')}${hdrs.length>5?'<th>…</th>':''}</tr></thead>
+          <tbody>${rows.slice(0,5).map(row=>`<tr>${cols.map(h=>`<td>${row[h]??''}</td>`).join('')}${hdrs.length>5?'<td style="color:var(--gray)">…</td>':''}</tr>`).join('')}</tbody></table>`;
+      }
+      updateSubProgress();
+    }catch(er){toast('❌ Lỗi đọc file: '+er.message);}
+    hideLoad();
+  };
+  r.readAsArrayBuffer(file);
+}
+
+function rmFile(id){
+  delete upFiles[id];
+  document.getElementById('ucard-'+id).className='ucard';
+  document.getElementById('fi-'+id).className='fi-row';
+  document.getElementById('vi-'+id).className='val-items';
+  document.getElementById('pw-'+id).className='prev-wrap';
+  document.getElementById('dzi-'+id).textContent='📄';
+  document.getElementById('ust-'+id).className='ust ust-wait';
+  document.getElementById('ust-'+id).textContent='Chưa upload';
+  updateSubProgress();
+}
+
+function updateSubProgress(){
+  const total=2;
+  const ok=Object.values(upFiles).filter(f=>f.valid).length;
+  const err=Object.values(upFiles).filter(f=>!f.valid).length;
+  const wait=total-ok-err;
+  document.getElementById('cntOk').textContent=ok+' file hợp lệ';
+  document.getElementById('cntWait').textContent=wait+' chưa upload';
+  document.getElementById('cntErr').textContent=err+' lỗi';
+  document.getElementById('subProg').style.width=Math.min(100,ok/1*100)+'%';
+  const can=ok>0;
+  document.getElementById('btnSubmit').disabled=!can;
+  document.getElementById('subNote').textContent=can?'✅ Sẵn sàng nộp báo cáo.':'Vui lòng upload ít nhất 1 file hợp lệ.';
+  document.getElementById('subHelp').textContent=can?'':'Cần ít nhất 1 file hợp lệ';
+}
+
+function doSubmit(){
+  showLoad('Đang nộp báo cáo...');
+  setTimeout(()=>{
+    upFiles={};['f1','f2'].forEach(id=>rmFile(id));
+    hideLoad();
+    toast('✅ Nộp báo cáo thành công! Dữ liệu đã được ghi nhận.');
+    updateSubProgress();
+  },1400);
+}
+
+function downloadTemplate(){
+  const unit=document.getElementById('upUnit')?.value||'NAA';
+  const type=document.getElementById('upType')?.value||'dt';
+  const t=UP_TYPES[type];
+  const wb=XLSX.utils.book_new();
+  const samp=t.cols.map(c=>c.includes('Ngay')?'09/06/2026':c.includes('Ten')||c.includes('Ghi')?'':0);
+  const ws=XLSX.utils.aoa_to_sheet([t.cols,samp]);
+  XLSX.utils.book_append_sheet(wb,ws,t.name);
+  XLSX.writeFile(wb,`Template_${unit}_${type}_${document.getElementById('upDate')?.value||'2026-06-08'}.xlsx`);
+  toast('📥 Đã tải: Template_'+unit+'_'+type+'.xlsx');
+}
+
+function markNoData(){toast('🚫 Đã ghi nhận: Không phát sinh dữ liệu ngày này.');}
+
+function renderHist(){
+  document.getElementById('histList').innerHTML=HIST.map(h=>`
+    <div class="hitem">
+      <span class="hbadge">${h.code}</span>
+      <span class="hname">${h.date}</span>
+      <span style="font-size:10.5px;color:var(--text2)">${h.type}</span>
+      <span class="hfile">${h.file}</span>
+      <span style="font-size:10.5px;color:var(--gray)">${h.rows} dòng</span>
+      <span class="htime">Nộp: ${h.at}</span>
+      <span class="${h.ok?'hst-ok':'hst-err'}">${h.ok?'✓ Đã nộp':'⚠ Lỗi dữ liệu'}</span>
+      ${h.ok?`<button class="bxs" onclick="toast('📥 Tải lại file ${h.file}')">Tải lại</button>`:''}
+    </div>`).join('');
+}
+
+// ─── TIMER ───
+let _timer=null;
+function startTimer(){
+  if(_timer)clearInterval(_timer);
+  function tick(){
+    const now=new Date(),tgt=new Date(now);
+    tgt.setDate(tgt.getDate()+1);tgt.setHours(8,0,0,0);
+    const d=tgt-now,h=Math.floor(d/3600000),m=Math.floor((d%3600000)/60000),s=Math.floor((d%60000)/1000);
+    const el=document.getElementById('timerEl');
+    if(el){el.textContent=`${p2(h)}:${p2(m)}:${p2(s)}`;if(h<2)el.style.color='#fca5a5';}
+  }
+  tick();_timer=setInterval(tick,1000);
+}
+function p2(n){return n<10?'0'+n:String(n);}
+
+// ─── UTILS ───
+function fmtSz(b){return b>1048576?(b/1048576).toFixed(1)+' MB':b>1024?(b/1024).toFixed(0)+' KB':b+' B';}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200);}
+function showLoad(m){document.getElementById('ltxt').textContent=m;document.getElementById('lo').classList.add('show');}
+function hideLoad(){document.getElementById('lo').classList.remove('show');}
+
+// ─── INIT ───
+renderDV(); renderNganh(); renderCN(); renderKho(); renderNS(); renderAlerts(); renderChart();
+</script>
+</body>
+</html>
